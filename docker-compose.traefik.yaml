@@ -1,0 +1,61 @@
+name: openproject
+x-logging: &default-logging
+  options:
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
+
+services:
+  server:
+    image: openproject/openproject:latest
+    container_name: openproject-server
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
+    hostname: ${BASE_HOST_NAME:-$HOSTNAME}
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      CONTAINER_NAME: openproject-server
+      HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+      APP_NAME: ${APP_ORG_NAME:-OpenProject}
+      OPENPROJECT_HOST__NAME: ${BASE_HOST_NAME:-$HOSTNAME}
+      OPENPROJECT_HTTPS: "true"
+      OPENPROJECT_SECRET_KEY_BASE: ${APP_SECRET_KEY:-changeme_secret_key_min_32_chars}
+      # Seeded administrator - only applied on first start
+      OPENPROJECT_SEED_ADMIN_USER_PASSWORD: ${APP_ADMIN_PASS:-changeme_admin_password}
+      # Email
+      OPENPROJECT_EMAIL__DELIVERY__METHOD: smtp
+      OPENPROJECT_SMTP__ADDRESS: ${EMAIL_SERVER_HOST:-172.17.0.1}
+      OPENPROJECT_SMTP__PORT: ${EMAIL_SERVER_PORT:-587}
+      OPENPROJECT_SMTP__DOMAIN: ${BASE_DOMAIN_NAME:-example.com}
+      OPENPROJECT_SMTP__AUTHENTICATION: login
+      OPENPROJECT_SMTP__ENABLE__STARTTLS__AUTO: "true"
+      OPENPROJECT_SMTP__USER__NAME: ${EMAIL_SERVER_LOGIN_NAME:-}
+      OPENPROJECT_SMTP__PASSWORD: ${EMAIL_SERVER_LOGIN_PASS:-}
+      OPENPROJECT_MAIL__FROM: ${EMAIL_SERVER_MAIL_FROM:-no-reply@example.com}
+    volumes:
+      - './volumes/config/openproject/assets:/var/openproject/assets:z'
+      - './volumes/data/openproject/pgdata:/var/openproject/pgdata:z'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=traefik'
+      - 'traefik.http.routers.openproject-server.entrypoints=http'
+      - 'traefik.http.routers.openproject-server.rule=Host(`${BASE_HOST_NAME:-$HOSTNAME}`)'
+      - 'traefik.http.routers.openproject-server.middlewares=openproject-server-https-redirect'
+      - 'traefik.http.middlewares.openproject-server-https-redirect.redirectscheme.scheme=https'
+      - 'traefik.http.routers.openproject-server-secure.entrypoints=https'
+      - 'traefik.http.routers.openproject-server-secure.rule=Host(`${BASE_HOST_NAME:-$HOSTNAME}`)'
+      - 'traefik.http.routers.openproject-server-secure.tls.certresolver=cloudflare'
+      - 'traefik.http.routers.openproject-server-secure.service=openproject-server'
+      - 'traefik.http.services.openproject-server.loadbalancer.server.port=80'
+    networks:
+      - openproject
+      - traefik
+
+networks:
+  openproject:
+    name: openproject
+    external: false
+  traefik:
+    external: true
