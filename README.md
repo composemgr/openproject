@@ -8,7 +8,7 @@ Open-source project management platform
 
 ## 🚀 Services
 
-- **server**: openproject/openproject:latest
+- **server**: openproject/openproject:17
 
 ## 📦 Installation
 

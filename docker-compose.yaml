@@ -9,7 +9,7 @@ x-logging: &default-logging
 
 services:
   server:
-    image: openproject/openproject:latest
+    image: openproject/openproject:17
     container_name: openproject-server
     domainname: ${BASE_DOMAIN_NAME:-example.com}
     hostname: ${BASE_HOST_NAME:-$HOSTNAME}
@@ -36,6 +36,12 @@ services:
       OPENPROJECT_SMTP__USER__NAME: ${EMAIL_SERVER_LOGIN_NAME:-}
       OPENPROJECT_SMTP__PASSWORD: ${EMAIL_SERVER_LOGIN_PASS:-}
       OPENPROJECT_MAIL__FROM: ${EMAIL_SERVER_MAIL_FROM:-no-reply@example.com}
+    healthcheck:
+      test: ['CMD', 'curl', '-s', '-o', '/dev/null', '--max-time', '5', 'http://127.0.0.1:80/']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     ports:
       - '172.17.0.1:64286:80'
     volumes:
